@@ -26,21 +26,30 @@ modules:
         # NordVPN (official repo; GUI lands in /opt, handled automatically)
         - nordvpn
         - nordvpn-gui
-        # Envision / VR stack (all from official Fedora repos except lug-helper)
+        - lug-helper        # jackgreiner COPR
+        - python3-tkinter
+
+        # VR runtime used by Envision's *system profile*
+        - monado            # official Fedora repos
+        - xrizer            # @xr-sig/xrizer COPR
+        - xr-hardware       # udev rules for VR devices
+        - libcap            # setcap, used by monado-caps.service
+        - vte291-gtk4       # Envision runtime dep
+        - openvr-api
+
+        # ---------------------------------------------------------------
+        # Only needed for Envision *development* profiles (building Monado
+        # and xrizer from source in your home folder). Once the system
+        # profile works, delete everything from here down, plus
+        # the two dnf5 lines in the script module below.
+        # ---------------------------------------------------------------
         - boost
         - librealsense
         - libuvc
-        - lug-helper
         - onnxruntime
         - opencv
         - opencv-video
         - openhmd
-        - openvr-api
-        - python3-tkinter
-        - vte291-gtk4
-        - xr-hardware
-        - monado
-        - xrizer
         - cargo
         - clang19-devel
         - cmake
@@ -63,6 +72,7 @@ modules:
        
   - type: script
     snippets:
+      # development-profile build deps only (see note above)
       - dnf5 -y install --setopt=disable_excludes=fedora mesa-libGLU-devel
       - dnf5 -y install SDL2-devel
 
@@ -70,5 +80,6 @@ modules:
     system:
       enabled:
         - nordvpnd  # VPN daemon starts on boot, no manual enable needed
+        - monado-caps.service  # gives /usr/bin/monado-service CAP_SYS_NICE each boot
 
   - type: signing  # required for signed-image verification to work
