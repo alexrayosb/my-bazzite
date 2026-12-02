@@ -1,0 +1,24 @@
+# Gives the image's /usr/bin/monado-service CAP_SYS_NICE, which Monado needs
+# for its high-priority GPU queue (smooth reprojection on AMD).
+# /usr is read-only on Bazzite, so this copies the binary to /usr/local
+# (writable, same SELinux label as /usr/bin), sets the capability on the
+# copy, and bind-mounts it over the original. It runs on every boot, so a
+# new Monado from an image update is picked up automatically.
+# Approach adapted from the LVRA wiki: https://vronlinux.org/docs/fossvr/envision/
+
+[Unit]
+Description=Grant CAP_SYS_NICE to monado-service (image-based system workaround)
+ConditionFileIsExecutable=/usr/bin/monado-service
+After=local-fs.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=install -D -m 0755 /usr/bin/monado-service /usr/local/bin/.monado-service
+ExecStart=setcap CAP_SYS_NICE=eip /usr/local/bin/.monado-service
+ExecStart=mount --bind /usr/local/bin/.monado-service /usr/bin/monado-service
+ExecStop=umount /usr/bin/monado-service
+ExecStop=rm -f /usr/local/bin/.monado-service
+
+[Install]
+WantedBy=multi-user.target
